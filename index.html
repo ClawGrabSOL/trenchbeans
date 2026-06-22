@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrenchBeans.io — Battle Royale</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --yellow: #f8e81c;
+      --yellow-hover: #fff578;
+      --green-bean: #22c55e;
+      --green-dark: #16a34a;
+      --green-shadow: #15803d;
+      --bg: #1a1a2e;
+      --bg2: #16213e;
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.65);
+      --border: rgba(255,255,255,0.1);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── ANIMATED BACKGROUND ── */
+    .bg-canvas {
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 20% 80%, rgba(34,197,94,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 20%, rgba(34,197,94,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 40% at 50% 50%, rgba(22,163,74,0.04) 0%, transparent 70%),
+        linear-gradient(160deg, #0d1117 0%, #1a2332 50%, #0d1117 100%);
+    }
+
+    /* floating beans bg */
+    .float-bean {
+      position: fixed;
+      opacity: 0.05;
+      animation: floatUp linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.05; }
+      90%  { opacity: 0.05; }
+      100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.75rem 1.5rem;
+      background: rgba(13,17,23,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-logo {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+      margin-right: auto;
+    }
+    .header-logo img {
+      height: 40px;
+      width: auto;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .header-btn {
+      display: flex; align-items: center; gap: 0.4rem;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+      letter-spacing: 0.5px;
+    }
+    .header-btn:hover { background: rgba(255,255,255,0.18); }
+    .header-btn.twitter { background: rgba(29,161,242,0.2); border-color: rgba(29,161,242,0.4); }
+    .header-btn.twitter:hover { background: rgba(29,161,242,0.35); }
+
+    .header-btn.settings-btn {
+      padding: 0.4rem 0.7rem;
+      font-size: 1rem;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    #main {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; align-items: stretch;
+      padding-top: 54px;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left-panel {
+      width: 300px; flex-shrink: 0;
+      padding: 1.5rem 1.25rem;
+      display: flex; flex-direction: column; gap: 1.25rem;
+      overflow-y: auto;
+    }
+
+    .panel-card {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+
+    .panel-card .title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: var(--yellow);
+      margin-bottom: 0.6rem;
+      letter-spacing: 0.5px;
+    }
+
+    .panel-card .description p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 0.5rem;
+    }
+    .panel-card .description p:last-child { margin-bottom: 0; }
+
+    .panel-card .description p strong {
+      color: var(--green-bean);
+    }
+
+    .trenchbeans-reward {
+      margin-top: 0.75rem;
+      padding: 0.6rem 0.8rem;
+      background: linear-gradient(135deg, rgba(34,197,94,0.2), rgba(22,163,74,0.1));
+      border: 1px solid rgba(34,197,94,0.4);
+      border-radius: 6px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 0.9rem;
+      color: var(--green-bean);
+      text-align: center;
+      text-shadow: 0 0 12px rgba(34,197,94,0.5);
+      animation: pulse-glow 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+      50%       { box-shadow: 0 0 16px 2px rgba(34,197,94,0.25); }
+    }
+
+    /* changelog */
+    .changelog-entry { margin-bottom: 0.5rem; }
+    .changelog-entry .date {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 0.15rem;
+    }
+    .changelog-entry .text {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ── CENTER ── */
+    .center-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      position: relative;
+    }
+
+    /* logo */
+    .game-logo {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 0.25rem;
+      filter: drop-shadow(0 4px 20px rgba(0,0,0,0.5));
+    }
+    .game-logo img {
+      height: clamp(80px, 12vw, 140px);
+      width: auto;
+      border-radius: 14px;
+    }
+
+    .game-tagline {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    /* bean character */
+    .bean-wrapper {
+      position: relative;
+      margin-bottom: 1.25rem;
+    }
+
+    .bean-shadow {
+      position: absolute;
+      bottom: -8px; left: 50%;
+      transform: translateX(-50%);
+      width: 90px; height: 18px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 50%;
+      filter: blur(6px);
+    }
+
+    .bean-svg {
+      width: 200px; height: 240px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 20px rgba(34,197,94,0.5));
+      animation: beanBob 2.8s ease-in-out infinite;
+      mix-blend-mode: screen;
+      display: block;
+    }
+    @keyframes beanBob {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    /* customize hint */
+    .customize-hint {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.3);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.75rem;
+      display: flex; align-items: center; gap: 0.3rem;
+    }
+
+    /* name input */
+    #username {
+      display: block;
+      width: 200px;
+      background: rgba(0,0,0,0.55);
+      border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.2rem;
+      text-align: center;
+      padding: 0.5rem 1rem;
+      outline: none;
+      letter-spacing: 1px;
+      transition: border-color 0.2s;
+      margin-bottom: 0.9rem;
+    }
+    #username::placeholder { color: rgba(255,255,255,0.3); }
+    #username:focus { border-color: var(--green-bean); }
+
+    /* play btn */
+    #btn-play {
+      width: 200px;
+      background: var(--yellow);
+      color: #130033;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.6rem;
+      padding: 0.7rem 0;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.4), 0 0 30px rgba(248,232,28,0.25);
+      transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    #btn-play:hover {
+      background: var(--yellow-hover);
+      transform: translateY(-2px);
+      box-shadow: 4px 6px 0 rgba(0,0,0,0.4), 0 0 40px rgba(248,232,28,0.35);
+    }
+    #btn-play:active {
+      transform: translateY(1px);
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+    }
+
+    /* gamemode */
+    .gamemode-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+      cursor: pointer;
+      transition: color 0.2s;
+      margin-bottom: 0.6rem;
+    }
+    .gamemode-label:hover { color: var(--yellow); }
+    .gamemode-value { color: var(--yellow); font-weight: 700; }
+
+    /* server selector */
+    .server-select {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.75rem; color: var(--muted);
+    }
+    .server-select select {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.75rem;
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      outline: none;
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel {
+      width: 200px; flex-shrink: 0;
+      padding: 1rem;
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+
+    .players-online {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(34,197,94,0.25);
+      border-radius: 10px;
+      padding: 0.8rem;
+      text-align: center;
+    }
+    .players-online .count {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      color: var(--green-bean);
+      line-height: 1;
+    }
+    .players-online .label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 0.2rem;
+    }
+    .live-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: var(--green-bean);
+      border-radius: 50%;
+      margin-right: 4px;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%,100% { opacity:1; } 50% { opacity:0.15; }
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      gap: 1.5rem;
+      padding: 0.55rem 1.5rem;
+      background: rgba(13,17,23,0.85);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem; color: rgba(255,255,255,0.35);
+    }
+    footer a {
+      color: rgba(255,255,255,0.35);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    footer a:hover { color: var(--yellow); }
+
+    /* ── MODAL overlay ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8); z-index: 500;
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(6px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      max-width: 420px; width: 92%;
+      text-align: center;
+      position: relative;
+    }
+    .modal-box h2 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.6rem;
+      color: var(--yellow);
+      margin-bottom: 0.5rem;
+    }
+    .modal-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+    .modal-close {
+      position: absolute; top: 0.75rem; right: 1rem;
+      background: none; border: none; color: var(--muted);
+      font-size: 1.5rem; cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-btn {
+      display: inline-block;
+      margin-top: 1.25rem;
+      background: var(--yellow);
+      color: #130033;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      padding: 0.6rem 2.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s;
+    }
+    .modal-btn:hover { background: var(--yellow-hover); }
+
+    /* responsive */
+    @media (max-width: 900px) {
+      .left-panel { width: 240px; }
+      .right-panel { display: none; }
+    }
+    @media (max-width: 650px) {
+      .left-panel { display: none; }
+      #username, #btn-play { width: 170px; }
+    }
+
+    /* ── PARTY BLOCK (hidden, kept for structure) ── */
+    #home-party-creation-popin { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- floating bean decorations -->
+<div class="bg-canvas"></div>
+<script>
+  const beans = ['🫘','🫘','🫘','🫘','🫘'];
+  for (let i = 0; i < 12; i++) {
+    const el = document.createElement('div');
+    el.className = 'float-bean';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.fontSize = (20 + Math.random() * 40) + 'px';
+    el.style.animationDuration = (12 + Math.random() * 20) + 's';
+    el.style.animationDelay = (-Math.random() * 20) + 's';
+    el.textContent = '🫘';
+    document.body.appendChild(el);
+  }
+</script>
+
+<!-- HEADER -->
+<header>
+  <a class="header-logo" href="#"><img src="logo.png" alt="TrenchBeans.io" /></a>
+
+  <a class="header-btn twitter" href="https://twitter.com/" target="_blank" title="Follow on Twitter">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.26 5.632zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    Twitter
+  </a>
+
+  <button class="header-btn" onclick="openModal('party')">🎮 Party</button>
+  <button class="header-btn" onclick="openModal('leaderboard')">🏆 Leaderboard</button>
+  <button class="header-btn settings-btn" title="Settings" onclick="openModal('settings')">⚙️</button>
+</header>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- LEFT: How to Play -->
+  <div class="left-panel">
+    <div class="panel-card">
+      <div class="title">How to Play</div>
+      <div class="description">
+        <p>Control your bean with <strong>WASD</strong> or arrow keys, jump with <strong>Space</strong> or right-click</p>
+        <p>Avoid the obstacles and reach the finish line</p>
+        <p>Battle royale: late players are eliminated every map. Be the last winner and get the prize!</p>
+        <p>Don't fall, guys! 1, 2, 3 Red Light!</p>
+        <div class="trenchbeans-reward">🏆 Winner earns $TRENCHBEANS supply</div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="title">Changelog</div>
+      <div class="description">
+        <div class="changelog-entry">
+          <div class="date">2026-06-22</div>
+          <div class="text">🚀 TrenchBeans.io is LIVE — New map: The Trenches!</div>
+        </div>
+        <div class="changelog-entry">
+          <div class="date">2026-06-22</div>
+          <div class="text">$TRENCHBEANS rewards activated for winners</div>
+        </div>
+        <div class="changelog-entry">
+          <div class="date">2026-06-22</div>
+          <div class="text">Added 5 new obstacle maps</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER: Bean + UI -->
+  <div class="center-panel">
+    <div class="game-logo"><img src="logo.png" alt="TrenchBeans.io" /></div>
+    <div class="game-tagline">Battle Royale · Last Bean Standing Wins</div>
+
+    <div class="bean-wrapper">
+      <img class="bean-svg" src="character.png" alt="TrenchBean" />
+      <div class="bean-shadow"></div>
+    </div>
+
+    <div class="customize-hint">⬆ Press ESC to customize</div>
+
+    <input id="username" type="text" placeholder="Name" maxlength="12" autocorrect="off" autocomplete="off" spellcheck="false" tabindex="1" />
+
+    <div class="gamemode-label" onclick="openModal('gamemode')">
+      Gamemode: <span class="gamemode-value" id="gamemode-display">Battle Royale</span> ▾
+    </div>
+
+    <button id="btn-play" onclick="openModal('play')">PLAY</button>
+
+    <div class="server-select">
+      <span>Server:</span>
+      <select>
+        <option>Auto (Best)</option>
+        <option>US East</option>
+        <option>US West</option>
+        <option>Europe</option>
+        <option>Asia</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="players-online">
+      <div class="count"><span class="live-dot"></span>25</div>
+    </div>
+
+    <div class="panel-card" style="text-align:center;">
+      <div class="title" style="font-size:0.95rem;">$TRENCHBEANS</div>
+      <div style="font-size:0.78rem; color:var(--muted); line-height:1.5; margin-top:0.3rem;">
+        Win matches.<br>Earn tokens.<br>Become legend.
+      </div>
+      <div style="margin-top:0.75rem; font-family:'Fredoka One',cursive; color:var(--green-bean); font-size:1rem;">
+        🏆 Top Prize Pool
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#">About</a>
+  <a href="#">Privacy Policy</a>
+  <a href="#">Terms of Service</a>
+  <a href="#">Contact</a>
+  <a href="#">More IO Games</a>
+</footer>
+
+<!-- MODALS -->
+
+<!-- Play / Coming Soon modal -->
+<div class="modal-overlay" id="modal-play" onclick="if(event.target===this)closeModal('play')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('play')">✕</button>
+    <div style="font-size:3.5rem;margin-bottom:0.5rem;">🫘</div>
+    <h2>Game Loading…</h2>
+    <p>TrenchBeans.io is booting up! The match server is connecting.<br><br>
+    Make sure you entered a name, then hit <strong>PLAY</strong> to join the next round.<br><br>
+    🏆 <strong>Winner earns $TRENCHBEANS supply</strong></p>
+    <button class="modal-btn" onclick="closeModal('play')">Let's Go!</button>
+  </div>
+</div>
+
+<!-- Gamemode modal -->
+<div class="modal-overlay" id="modal-gamemode" onclick="if(event.target===this)closeModal('gamemode')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('gamemode')">✕</button>
+    <h2>Select Gamemode</h2>
+    <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:1rem;text-align:left;">
+      <div class="gamemode-option" onclick="selectGamemode('Battle Royale')">
+        <strong style="color:var(--green-bean)">🏆 Battle Royale</strong>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.2rem;">30 players · 3 rounds · 1 winner — earns $TRENCHBEANS</p>
+      </div>
+      <div class="gamemode-option" onclick="selectGamemode('Community Levels')">
+        <strong style="color:#f8e81c">🗺️ Community Levels</strong>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.2rem;">Choose your level · Timed race · Competitive · Elimination</p>
+      </div>
+      <div class="gamemode-option" onclick="selectGamemode('Tag Mode')">
+        <strong style="color:#ff6b6b">🏃 Tag Mode</strong>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.2rem;">8 players · 3 minutes · Chase or escape</p>
+      </div>
+      <div class="gamemode-option" onclick="selectGamemode('Lounge')">
+        <strong style="color:#a78bfa">💬 Lounge</strong>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.2rem;">Chill with friends · No pressure</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Party modal -->
+<div class="modal-overlay" id="modal-party" onclick="if(event.target===this)closeModal('party')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('party')">✕</button>
+    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🎮</div>
+    <h2>Party Mode</h2>
+    <p>Create a party and share the ROOM CODE with friends to play together!</p>
+    <div style="margin-top:1rem;display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+      <button class="modal-btn" onclick="closeModal('party')">Create Party</button>
+      <button class="modal-btn" style="background:rgba(255,255,255,0.15);color:#fff;" onclick="closeModal('party')">Join Party</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leaderboard modal -->
+<div class="modal-overlay" id="modal-leaderboard" onclick="if(event.target===this)closeModal('leaderboard')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('leaderboard')">✕</button>
+    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🏆</div>
+    <h2>Leaderboard</h2>
+    <div style="margin-top:1rem;text-align:left;">
+      <div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);align-items:center;">
+        <span style="color:var(--yellow);font-family:'Fredoka One',cursive;">🥇 TrenchKing</span>
+        <span style="color:var(--green-bean);font-family:'Fredoka One',cursive;">247 wins</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);align-items:center;">
+        <span style="color:#C0C0C0;font-family:'Fredoka One',cursive;">🥈 BeanReaper</span>
+        <span style="color:var(--green-bean);font-family:'Fredoka One',cursive;">198 wins</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);align-items:center;">
+        <span style="color:#CD7F32;font-family:'Fredoka One',cursive;">🥉 GreenMachine</span>
+        <span style="color:var(--green-bean);font-family:'Fredoka One',cursive;">174 wins</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);align-items:center;">
+        <span style="color:var(--muted);font-family:'Fredoka One',cursive;">4. BounceKing</span>
+        <span style="color:var(--green-bean);font-family:'Fredoka One',cursive;">151 wins</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:0.5rem 0;align-items:center;">
+        <span style="color:var(--muted);font-family:'Fredoka One',cursive;">5. FallGuyZero</span>
+        <span style="color:var(--green-bean);font-family:'Fredoka One',cursive;">134 wins</span>
+      </div>
+    </div>
+    <p style="margin-top:1rem;font-size:0.78rem;">🏆 Top winners earn <strong style="color:var(--green-bean)">$TRENCHBEANS supply</strong> each season</p>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-overlay" id="modal-settings" onclick="if(event.target===this)closeModal('settings')">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('settings')">✕</button>
+    <h2>Settings</h2>
+    <div style="text-align:left;margin-top:1rem;display:flex;flex-direction:column;gap:0.75rem;">
+      <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;">
+        <span>Sound</span>
+        <input type="checkbox" checked>
+      </label>
+      <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;">
+        <span>Music</span>
+        <input type="checkbox">
+      </label>
+      <div style="font-size:0.9rem;">
+        <div style="margin-bottom:0.3rem;">Mouse Sensitivity</div>
+        <input type="range" min="1" max="100" value="50" style="width:100%">
+      </div>
+      <div style="font-size:0.9rem;">
+        <div style="margin-bottom:0.3rem;">Graphics Quality</div>
+        <select style="width:100%;background:rgba(0,0,0,0.4);border:1px solid var(--border);color:#fff;padding:0.3rem;border-radius:4px;">
+          <option>Auto</option><option>Low</option><option>Medium</option><option>High</option>
+        </select>
+      </div>
+    </div>
+    <button class="modal-btn" onclick="closeModal('settings')">Done</button>
+  </div>
+</div>
+
+<style>
+  .gamemode-option {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .gamemode-option:hover {
+    background: rgba(34,197,94,0.1);
+    border-color: rgba(34,197,94,0.4);
+  }
+</style>
+
+<script>
+  function openModal(id) {
+    document.getElementById('modal-' + id).classList.add('open');
+  }
+  function closeModal(id) {
+    document.getElementById('modal-' + id).classList.remove('open');
+  }
+  function selectGamemode(mode) {
+    document.getElementById('gamemode-display').textContent = mode;
+    closeModal('gamemode');
+  }
+
+  // close modals on Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+    }
+  });
+
+  // username placeholder cycling
+  const names = ['Bean', 'Reaper', 'Trench', 'Degen', 'Frog'];
+  let ni = 0;
+  setInterval(() => {
+    const inp = document.getElementById('username');
+    if (!document.activeElement === inp && inp.value === '') {
+      inp.placeholder = names[ni++ % names.length];
+    }
+  }, 2500);
+</script>
+
+</body>
+</html>
